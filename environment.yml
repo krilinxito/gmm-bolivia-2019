@@ -1,0 +1,25 @@
+name: gmm-bolivia
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - jupyter
+  - notebook
+  - pandas
+  - numpy
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - plotly
+  - flask
+  - flask-cors
+  - requests
+  - openpyxl
+  - scipy
+  - pip
+  - pip:
+    - nbformat
+    - gdown
+    - patool
+    - rarfile

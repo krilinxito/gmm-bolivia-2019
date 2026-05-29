@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GMM Bolivia 2019 — Detección de Anomalías Electorales</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #1a1a2e;
+      --surface:   #16213e;
+      --surface2:  #0f3460;
+      --accent:    #e94560;
+      --text:      #e0e0e0;
+      --muted:     #8892a4;
+      --border:    #253456;
+      --green:     #4caf50;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--surface2) 0%, #1a1a4e 100%);
+      border-bottom: 2px solid var(--accent);
+      padding: 2rem 2rem 1.5rem;
+    }
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+    header h1 span { color: var(--accent); }
+    header p {
+      color: var(--muted);
+      margin-top: 0.3rem;
+      font-size: 0.95rem;
+    }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 1.8rem 1.5rem 3rem; }
+
+    section { margin-bottom: 2.5rem; }
+    section > h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--accent);
+      border-left: 3px solid var(--accent);
+      padding-left: 0.7rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .cards { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.3rem 1.4rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .card .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    .card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0.25rem 0 0.1rem;
+    }
+    .card .sub { font-size: 0.82rem; color: var(--muted); }
+    .card.danger .value { color: var(--accent); }
+    .card.info   .value { color: #64b5f6; }
+
+    /* ── Gráficos ── */
+    .graficos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 768px) { .graficos-grid { grid-template-columns: 1fr; } }
+
+    .grafico-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .grafico-wrap h3 {
+      font-size: 0.85rem;
+      padding: 0.6rem 1rem;
+      color: var(--muted);
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .grafico-wrap iframe {
+      width: 100%;
+      height: 480px;
+      border: none;
+      display: block;
+    }
+    .grafico-wrap.full { grid-column: 1 / -1; }
+    .grafico-wrap.full iframe { height: 560px; }
+
+    /* ── Tabla ── */
+    .tabla-controls {
+      display: flex;
+      gap: 0.8rem;
+      margin-bottom: 0.8rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tabla-controls input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.88rem;
+      width: 240px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .tabla-controls input:focus { border-color: var(--accent); }
+    .tabla-controls span { font-size: 0.85rem; color: var(--muted); }
+
+    .tabla-outer {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    thead th {
+      background: var(--surface2);
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.6px;
+      padding: 0.7rem 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    thead th:hover { color: var(--text); }
+    thead th .sort-icon { opacity: 0.4; margin-left: 4px; }
+    thead th.asc .sort-icon::after  { content: ' ▲'; opacity: 1; }
+    thead th.desc .sort-icon::after { content: ' ▼'; opacity: 1; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    tbody tr:hover { background: rgba(255,255,255,0.04); }
+    tbody td { padding: 0.55rem 0.9rem; }
+    tbody td.anomalia { color: var(--accent); font-weight: 600; }
+    tbody td.logprob  { font-family: monospace; color: #90caf9; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge-red  { background: rgba(233,69,96,.2); color: var(--accent); }
+    .badge-blue { background: rgba(15,52,96,.6);  color: #90caf9; }
+
+    /* ── Contexto académico ── */
+    .contexto {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      line-height: 1.8;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .contexto strong { color: var(--text); }
+    .contexto a { color: #64b5f6; text-decoration: none; }
+    .contexto a:hover { text-decoration: underline; }
+
+    /* ── Loading ── */
+    .loading {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 1.5rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Análisis <span>GMM</span> — Elecciones Bolivia 2019</h1>
+  <p>Detección de anomalías estadísticas en actas electorales mediante Gaussian Mixture Models</p>
+</header>
+
+<main>
+
+  <!-- ── 1. MÉTRICAS RESUMEN ── -->
+  <section>
+    <h2>Resumen del Análisis</h2>
+    <div class="cards" id="cards">
+      <div class="loading">Cargando métricas…</div>
+    </div>
+  </section>
+
+  <!-- ── 2. GRÁFICOS ── -->
+  <section>
+    <h2>Visualizaciones Interactivas</h2>
+    <div class="graficos-grid">
+
+      <div class="grafico-wrap full">
+        <h3>Timeline del Cómputo — Evolución de Ventaja MAS (anomalías en rojo)</h3>
+        <iframe src="/graficos/timeline_computo.html" loading="lazy"></iframe>
+      </div>
+
+      <div class="grafico-wrap">
+        <h3>Scatter — Diferencia TREP vs Cómputo</h3>
+        <iframe src="/graficos/scatter_anomalias.html" loading="lazy"></iframe>
+      </div>
+
+      <div class="grafico-wrap">
+        <h3>Anomalías por Departamento</h3>
+        <iframe src="/graficos/distribucion_departamentos.html" loading="lazy"></iframe>
+      </div>
+
+      <div class="grafico-wrap">
+        <h3>Distribución de Log-Probabilidades (umbral GMM)</h3>
+        <iframe src="/graficos/log_prob_distribucion.html" loading="lazy"></iframe>
+      </div>
+
+      <div class="grafico-wrap">
+        <h3>Correlación entre Features del Modelo</h3>
+        <iframe src="/graficos/heatmap_features.html" loading="lazy"></iframe>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 3. TABLA DE ANOMALÍAS ── -->
+  <section>
+    <h2>Tabla de Mesas Anómalas</h2>
+    <div class="tabla-controls">
+      <input id="filtro" type="text" placeholder="Filtrar por departamento…" />
+      <span id="contador-rows"></span>
+    </div>
+    <div class="tabla-outer">
+      <table>
+        <thead id="thead-anomalias">
+          <tr>
+            <th data-col="mesa_id">Mesa <span class="sort-icon"></span></th>
+            <th data-col="departamento">Departamento <span class="sort-icon"></span></th>
+            <th data-col="municipio">Municipio <span class="sort-icon"></span></th>
+            <th data-col="diff_MAS">Diff MAS <span class="sort-icon"></span></th>
+            <th data-col="diff_CC">Diff CC <span class="sort-icon"></span></th>
+            <th data-col="pct_MAS">% MAS <span class="sort-icon"></span></th>
+            <th data-col="log_prob">Log-prob <span class="sort-icon"></span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody-anomalias">
+          <tr><td colspan="7" class="loading">Cargando datos…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── 4. CONTEXTO ACADÉMICO ── -->
+  <section>
+    <h2>Nota Académica</h2>
+    <div class="contexto">
+      <p>
+        Este análisis aplica <strong>Gaussian Mixture Models (GMM)</strong> para identificar actas electorales
+        estadísticamente atípicas en las elecciones generales de Bolivia del 20 de octubre de 2019.
+        El modelo detecta <em>anomalías estadísticas</em> — observaciones cuya combinación de variables
+        (diferencia TREP vs. cómputo, porcentaje de votos, participación, nulos) resulta improbable
+        bajo la distribución aprendida del conjunto completo de actas.
+      </p>
+      <br />
+      <p>
+        <strong>Importante:</strong> una anomalía estadística <em>no implica necesariamente fraude electoral</em>.
+        Puede reflejar errores de transcripción, mesas rurales con patrones de votación distintos,
+        o simplemente observaciones en los extremos naturales de la distribución.
+        El umbral del percentil 5 de log-probabilidad clasifica por definición al 5% de mesas como anómalas.
+      </p>
+      <br />
+      <p>
+        <strong>Contexto del debate:</strong> La
+        <a href="https://www.oas.org/en/media_center/press_release.asp?sCodigo=E-090/19" target="_blank">
+          OEA/OAS (2019)</a> señaló una discontinuidad estadística en la tendencia de votos tras la
+        interrupción del TREP, sugiriendo irregularidades en el último 5% de actas procesadas.
+        El <a href="https://cepr.net/report/bolivia-2019-election-results/" target="_blank">
+          CEPR</a> y trabajos como el de
+        <a href="https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/SGOFSC" target="_blank">
+          Nooruddin (Harvard Dataverse)</a>
+        cuestionaron la metodología estadística de la OEA y no encontraron evidencia concluyente de fraude.
+        La controversia sigue siendo objeto de debate académico.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  /* ── Cargar métricas ── */
+  async function cargarMetricas() {
+    try {
+      const r = await fetch('/api/resultados');
+      const d = await r.json();
+      if (d.error) { document.getElementById('cards').innerHTML = `<p style="color:var(--accent)">${d.error}</p>`; return; }
+      document.getElementById('cards').innerHTML = `
+        <div class="card info">
+          <div class="label">Total de mesas</div>
+          <div class="value">${d.total_mesas?.toLocaleString() ?? '—'}</div>
+          <div class="sub">analizadas con GMM</div>
+        </div>
+        <div class="card danger">
+          <div class="label">Anomalías detectadas</div>
+          <div class="value">${d.anomalias_detectadas?.toLocaleString() ?? '—'}</div>
+          <div class="sub">${d.porcentaje_anomalias?.toFixed(2) ?? '?'}% del total</div>
+        </div>
+        <div class="card">
+          <div class="label">Componentes GMM óptimos</div>
+          <div class="value">${d.n_componentes_gmm ?? '—'}</div>
+          <div class="sub">BIC: ${d.bic_score?.toLocaleString(undefined, {maximumFractionDigits:0}) ?? '?'}</div>
+        </div>
+        <div class="card danger">
+          <div class="label">Anomalías — último 5%</div>
+          <div class="value">${d.anomalias_ultimo_5pct ?? '—'}</div>
+          <div class="sub">actas procesadas al final del cómputo</div>
+        </div>
+      `;
+    } catch(e) {
+      document.getElementById('cards').innerHTML = '<p style="color:var(--muted)">Error al cargar métricas.</p>';
+    }
+  }
+
+  /* ── Tabla de anomalías ── */
+  let todosLosDatos = [];
+  let sortCol = null;
+  let sortAsc = true;
+
+  function fmt(v, col) {
+    if (v === null || v === undefined) return '—';
+    if (col === 'log_prob') return `<td class="logprob">${parseFloat(v).toFixed(3)}</td>`;
+    if (col === 'pct_MAS')  return `<td>${(parseFloat(v)*100).toFixed(1)}%</td>`;
+    if (col === 'diff_MAS') {
+      const n = parseFloat(v);
+      const cl = n > 2 ? 'anomalia' : '';
+      return `<td class="${cl}">${n > 0 ? '+'+n : n}</td>`;
+    }
+    return `<td>${v}</td>`;
+  }
+
+  function renderTabla(datos) {
+    const cols = ['mesa_id','departamento','municipio','diff_MAS','diff_CC','pct_MAS','log_prob'];
+    const tbody = document.getElementById('tbody-anomalias');
+    if (!datos.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading">Sin resultados.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = datos.map(row =>
+      `<tr>${cols.map(c => fmt(row[c], c)).join('')}</tr>`
+    ).join('');
+    document.getElementById('contador-rows').textContent = `${datos.length} actas`;
+  }
+
+  function filtrarYOrdenar() {
+    const q = document.getElementById('filtro').value.toLowerCase();
+    let filtrado = todosLosDatos.filter(r =>
+      !q || (r.departamento || '').toLowerCase().includes(q)
+    );
+    if (sortCol) {
+      filtrado.sort((a, b) => {
+        const va = a[sortCol] ?? '';
+        const vb = b[sortCol] ?? '';
+        const na = parseFloat(va), nb = parseFloat(vb);
+        const cmp = isNaN(na) ? String(va).localeCompare(String(vb)) : na - nb;
+        return sortAsc ? cmp : -cmp;
+      });
+    }
+    renderTabla(filtrado);
+  }
+
+  async function cargarAnomalias() {
+    try {
+      const r = await fetch('/api/anomalias');
+      const d = await r.json();
+      if (!Array.isArray(d)) { document.getElementById('tbody-anomalias').innerHTML = '<tr><td colspan="7" class="loading">Error al cargar datos.</td></tr>'; return; }
+      todosLosDatos = d;
+      filtrarYOrdenar();
+    } catch(e) {
+      document.getElementById('tbody-anomalias').innerHTML = '<tr><td colspan="7" class="loading">Error de conexión.</td></tr>';
+    }
+  }
+
+  // Sort por columna
+  document.getElementById('thead-anomalias').addEventListener('click', e => {
+    const th = e.target.closest('th');
+    if (!th) return;
+    const col = th.dataset.col;
+    if (!col) return;
+    if (sortCol === col) { sortAsc = !sortAsc; }
+    else { sortCol = col; sortAsc = true; }
+    document.querySelectorAll('thead th').forEach(h => h.classList.remove('asc','desc'));
+    th.classList.add(sortAsc ? 'asc' : 'desc');
+    filtrarYOrdenar();
+  });
+
+  // Filtro por departamento
+  document.getElementById('filtro').addEventListener('input', filtrarYOrdenar);
+
+  // Inicializar
+  cargarMetricas();
+  cargarAnomalias();
+</script>
+</body>
+</html>

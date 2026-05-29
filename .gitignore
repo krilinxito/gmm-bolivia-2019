@@ -1,0 +1,25 @@
+# Datos crudos (se descargan con download_data.py)
+data/raw/
+
+# Outputs generados por el notebook
+data/outputs/
+
+# Notebook ejecutado (artefacto generado)
+analisis_gmm_bolivia_ejecutado.ipynb
+
+# Artefactos de compilación LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+test_babel.*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# Conda
+.conda/
